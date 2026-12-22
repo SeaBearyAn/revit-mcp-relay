@@ -1,0 +1,6 @@
+{
+  "gatewayUrl": "ws://relay-gateway.lan:3001",
+  "token": "rvt_ВАШ_ТОКЕН",
+  "command": ["cmd", "/c", "npx", "-y", "mcp-server-for-revit"],
+  "maxPayloadMb": 256
+}

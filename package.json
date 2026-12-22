@@ -1,0 +1,12 @@
+{
+  "name": "revit-mcp-relay",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["shared", "gateway", "agent"],
+  "scripts": {
+    "build": "npm -w shared run build && npm -w gateway run build && npm -w agent run build",
+    "start:gateway": "npm -w gateway run start",
+    "pack:agent": "npm -w agent run pack"
+  },
+  "devDependencies": { "typescript": "^5.6.0", "@types/node": "^20.14.0" }
+}

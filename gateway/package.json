@@ -1,0 +1,8 @@
+{
+  "name": "@relay/gateway",
+  "version": "0.1.0",
+  "main": "dist/server.js",
+  "scripts": { "build": "tsc -p .", "start": "node dist/server.js" },
+  "dependencies": { "@relay/shared": "0.1.0", "ws": "^8.18.0" },
+  "devDependencies": { "@types/ws": "^8.5.12" }
+}
