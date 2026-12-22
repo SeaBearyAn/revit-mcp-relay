@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fatal, log } from './log';
 
 export interface Config {
   gatewayUrl: string;
@@ -10,19 +11,31 @@ export interface Config {
 
 export function loadConfig(): Config {
   const baseDir = (process as any).pkg ? dirname(process.execPath) : process.cwd();
-  const file = process.env.RELAY_CONFIG ?? join(baseDir, "config.json");
+  const appDataFile = process.env.APPDATA ? join(process.env.APPDATA, 'RevitRelay', 'config.json') : undefined;
+  // Порядок поиска: RELAY_CONFIG, рядом с программой, %APPDATA%/RevitRelay/config.json
+  const candidates = [process.env.RELAY_CONFIG, join(baseDir, 'config.json'), appDataFile].filter((p): p is string => !!p);
+  const file = candidates.find((p) => existsSync(p));
   let raw: Partial<Config> = {};
-  if (existsSync(file)) raw = JSON.parse(readFileSync(file, "utf8"));
+  if (file) {
+    try {
+      const text = readFileSync(file, 'utf8');
+      raw = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text); // Блокнот может добавить BOM
+      log('конфиг:', file);
+    } catch (e) {
+      fatal('Не удалось прочитать ' + file + ': ' + (e as Error).message);
+      process.exit(2);
+    }
+  }
   const cfg: Config = {
-    gatewayUrl: process.env.RELAY_GATEWAY_URL ?? raw.gatewayUrl ?? "",
-    token: process.env.RELAY_TOKEN ?? raw.token ?? "",
-    command: raw.command ?? (process.platform === "win32"
-      ? ["cmd", "/c", "npx", "-y", "mcp-server-for-revit"]
-      : ["npx", "-y", "mcp-server-for-revit"]),
+    gatewayUrl: process.env.RELAY_GATEWAY_URL ?? raw.gatewayUrl ?? '',
+    token: process.env.RELAY_TOKEN ?? raw.token ?? '',
+    command: raw.command ?? (process.platform === 'win32'
+      ? ['cmd', '/c', 'npx', '-y', 'mcp-server-for-revit']
+      : ['npx', '-y', 'mcp-server-for-revit']),
     maxPayloadMb: raw.maxPayloadMb ?? 256,
   };
   if (!cfg.gatewayUrl || !cfg.token) {
-    console.error("Нужны gatewayUrl и token: config.json рядом с программой (см. config.example.json).");
+    fatal('Нужны gatewayUrl и token. Создайте config.json рядом с программой или в %APPDATA%/RevitRelay (образец: config.example.json).');
     process.exit(2);
   }
   return cfg;
