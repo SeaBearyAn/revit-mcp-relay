@@ -39,7 +39,7 @@ function readBody(req: http.IncomingMessage, limit = 10 * 1024 * 1024): Promise<
 }
 
 function sendJson(res: http.ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
-  res.writeHead(status, { "Content-Type": "application/json", ...headers });
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...headers });
   res.end(JSON.stringify(body));
 }
 
@@ -208,6 +208,10 @@ internal.on("upgrade", (req, socket, head) => {
 });
 
 function onAgent(ws: WebSocket) {
+  // noServer-режим: событие 'connection' само не срабатывает, поэтому pong ловим здесь
+  (ws as any)._alive = true;
+  ws.on("pong", () => { (ws as any)._alive = true; });
+
   let conn: ReturnType<Hub["attach"]> | undefined;
   let user: User | undefined;
   const helloTimer = setTimeout(() => { if (!user) ws.close(4001, "hello timeout"); }, 10_000);
@@ -250,7 +254,6 @@ setInterval(() => {
     w.ping();
   }
 }, 20_000);
-wss.on("connection", (ws) => { (ws as any)._alive = true; ws.on("pong", () => { (ws as any)._alive = true; }); });
 
 pub.listen(PUBLIC_PORT, BIND_HOST, () => console.log("public  http://" + BIND_HOST + ":" + PUBLIC_PORT + "/mcp"));
 internal.listen(INTERNAL_PORT, BIND_HOST, () => console.log("internal http://" + BIND_HOST + ":" + INTERNAL_PORT + " (/agent, /admin)"));
